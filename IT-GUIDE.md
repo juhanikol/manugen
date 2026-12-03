@@ -117,9 +117,9 @@ The knowledge base works with the embedding model of the installation (multiling
 
 ## Update and uninstall
 
-- An update replaces the application files.
-- It keeps settings.json, workflows.json, the knowledge base, tickets, logs, models and the model server.
-- Uninstall removes the installed files. Settings, data, models and logs stay. Delete the folder to remove them.
+- An update needs empty folder
+- It overwrites all files
+- Uninstall removes the installed files.
 
 ## Requirements
 

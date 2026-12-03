@@ -4,6 +4,9 @@
 ; Another source folder:  ISCC /DSrc="D:\path\to\package" distribution\installer\MANUgen.iss
 ;
 ; Registers only the uninstaller (and Start menu shortcuts). No services, PATH, firewall or file associations.
+; Uninstall removes the whole installation folder, user data included (settings, tickets, knowledge base, downloaded
+; models). An update is: back up, uninstall, install (LUEMINUT.txt). Setup installs only into an empty folder or an
+; earlier MANUgen folder, and marks it (MARKER); uninstall deletes only a marked folder, never a drive root.
 ; Never change AppId: it links upgrades and the uninstaller to earlier installations.
 
 #ifndef Src
@@ -60,7 +63,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 [Files]
 ; application files: replaced on every installation
 Source: "{#Src}\*"; DestDir: "{app}"; Excludes: "\settings.json,\workflows.json,\rag\rag.config.json,\rag\initial_index\index.sqlite,\.ticket-demo-package"; Flags: recursesubdirs createallsubdirs ignoreversion
-; user-editable settings and the knowledge database: written on the first installation only, kept on upgrade and uninstall
+; user-editable settings and the knowledge database: written on the first installation only, kept when Setup runs over
+; an existing installation; the uninstaller's DelTree (Code) removes them with the folder
 Source: "{#Src}\settings.json"; DestDir: "{app}"; Flags: onlyifdoesntexist uninsneveruninstall
 ; workflows.json may hold the user's own workflows (Workflow builder, Sovelluksen tyonkulut): kept like settings.json.
 ; The delivered file is always installed as workflows.default.json; the builder page offers to update from it.
@@ -89,6 +93,8 @@ Filename: "{app}\LUEMINUT.txt"; Description: "Avaa ohje (LUEMINUT.txt)"; Flags: 
 // Not bundled: installing it needs administrator rights. The user is offered the download link.
 const
   VCRedistUrl = 'https://aka.ms/vc14/vc_redist.x64.exe';
+  // written by Setup; uninstall deletes the folder only when it is there
+  MARKER = '.manugen-install';
 
 function VCRedistInstalled: Boolean;
 var
@@ -97,14 +103,74 @@ begin
   Result := RegQueryDWordValue(HKLM64, 'SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64', 'Installed', Installed) and (Installed = 1);
 end;
 
+// True when Dir has any entry; an absent folder is empty.
+function DirHasEntries(const Dir: String): Boolean;
+var
+  F: TFindRec;
+begin
+  Result := False;
+  if FindFirst(AddBackslash(Dir) + '*', F) then
+    try
+      repeat
+        if (F.Name <> '.') and (F.Name <> '..') then
+        begin
+          Result := True;
+          Exit;
+        end;
+      until not FindNext(F);
+    finally
+      FindClose(F);
+    end;
+end;
+
+// Install only into an empty folder or an earlier MANUgen folder: uninstall deletes the whole folder.
+function NextButtonClick(CurPageID: Integer): Boolean;
+var
+  Dir: String;
+begin
+  Result := True;
+  if CurPageID <> wpSelectDir then Exit;
+  Dir := WizardDirValue;
+  if (Length(RemoveBackslash(Dir)) <= 2) or
+    (DirHasEntries(Dir) and not FileExists(AddBackslash(Dir) + 'ticket-demo.exe')) then
+  begin
+    MsgBox('Valitse uusi tai tyhjä kansio, esimerkiksi ' + ExpandConstant('{sd}') + '\MANUgen.' + #13#10#13#10 +
+      'MANUgenin poisto poistaa koko asennuskansion, joten muiden tiedostojen kansiota ei voi käyttää. ' +
+      'Jos kansiossa on aiemman MANUgenin poiston jälkeen jääneitä tiedostoja, ota niistä varmuuskopio ' +
+      'ja poista kansio ennen asennusta (LUEMINUT.txt, Päivitys ja poisto).',
+      mbError, MB_OK);
+    Result := False;
+  end;
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 var
   ErrorCode: Integer;
 begin
+  if CurStep = ssPostInstall then
+    SaveStringToFile(ExpandConstant('{app}\') + MARKER, 'MANUgen installation folder: uninstall deletes it whole.', False);
   if (CurStep = ssPostInstall) and not WizardSilent and not VCRedistInstalled then
     if MsgBox('Tästä koneesta puuttuu Microsoft Visual C++ -ajonaikainen kirjasto (x64). ' +
       'Tietopohjan embedding-palvelin ja kielimallin palvelin (llama-server) tarvitsevat sen.' + #13#10#13#10 +
       'Avataanko lataus nyt? Suorita ladattu VC_redist.x64.exe. Se pyytää järjestelmänvalvojan oikeudet.' + #13#10#13#10 +
       'Latauslinkki: ' + VCRedistUrl, mbConfirmation, MB_YESNO) = IDYES then
       ShellExec('open', VCRedistUrl, '', '', SW_SHOWNORMAL, ewNoWait, ErrorCode);
+end;
+
+function InitializeUninstall: Boolean;
+begin
+  Result := UninstallSilent or (MsgBox('MANUgenin poisto poistaa koko kansion ' + ExpandConstant('{app}') +
+    ', myös asetukset, tiketit, tietopohjan, lokit ja ladatut mallit.' + #13#10#13#10 +
+    'Sulje MANUgen ja ota ensin varmuuskopio tiedostoista, jotka haluat säilyttää (LUEMINUT.txt, Päivitys ja poisto).' + #13#10#13#10 +
+    'Jatketaanko poistoa?', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES);
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Dir: String;
+begin
+  if CurUninstallStep <> usPostUninstall then Exit;
+  Dir := RemoveBackslash(ExpandConstant('{app}'));
+  if (Length(Dir) > 3) and FileExists(Dir + '\' + MARKER) then
+    DelTree(Dir, True, True, True);
 end;

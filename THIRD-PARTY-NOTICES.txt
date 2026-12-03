@@ -1,5 +1,5 @@
 MANUgen - Third-party notices
-Release 0.9.0. Status: final.
+Release 0.9.5. Status: final.
 
 1. Rights and scope
 MANUgen original material is licensed under LICENSE.txt (MANUgen Proprietary License).

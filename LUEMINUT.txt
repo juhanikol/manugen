@@ -24,7 +24,9 @@ Sisältö
   models\                            mallitiedostot (GGUF); käyttöehtoilmoitukset: licenses\models\
   workflows.json, prompts\, ui\, public\   työnkulut, kehotteet ja käyttöliittymät
   ticket-export.exe                  Excel-vienti: hyväksytty tiketti yhdeksi riviksi Excel-rekisteriin. Pois
-                                     käytöstä, kunnes settings.json application.export otetaan käyttöön
+                                     käytöstä, kunnes työnkulkueditorissa valitaan Excel-rekisteri tai
+                                     settings.json application.export otetaan käyttöön
+  rekisteri\                         työnkulkueditorin luomat Excel-rekisterit (syntyy ensimmäisessä tallennuksessa)
   examples\                          synteettinen esimerkkirekisteri ja sitä vastaavat vientiasetukset
                                      (ohje: CONFIGURATION.md "Excel register export")
   workflow-builder\                  työnkulun rakentaja selaimessa (index.html; ohje: README.md)
@@ -148,13 +150,33 @@ Tietopohja
   MANUgen. Käyttöehdot: paketin sandvik-coromant-NOTICE.txt. Tietopohjaa ei saa jakaa edelleen.
 
 Päivitys ja poisto
-  Uuden version asennus korvaa sovelluksen tiedostot. Se ei korvaa tiedostoja settings.json, workflows.json,
-  rag\rag.config.json ja rag\initial_index\index.sqlite eikä tikettejä, lokeja, ladattuja malleja tai mallipalvelinta.
-  Uuden version toimitetut työnkulut tulevat tiedostoon workflows.default.json; ota ne käyttöön Työnkulun
+  Poisto (Windowsin Asennetut sovellukset) poistaa koko asennuskansion (oletus C:\MANUgen): myös asetukset,
+  työnkulut, tiketit, tietopohjan, lokit sekä ladatut mallit ja mallipalvelimen. Ota ensin varmuuskopio.
+
+  Päivitys uuteen versioon tehdään varmuuskopiolla ja uudelleenasennuksella:
+  1. Sulje MANUgen (sovellusikkuna ja ticket-demo-konsoli).
+  2. Kopioi asennuskansion ulkopuolelle ne tiedostot ja kansiot, jotka haluat säilyttää:
+       tickets\                        tiketit
+       knowledge\                      tietopohjan aineisto (Asetukset > Tietopohja)
+       rag\initial_index\index.sqlite  tietopohja (myös mahdolliset index.sqlite.previous ja .bak-tiedostot)
+       rag\rag.config.json             tietopohjan haun asetukset, jos olet muuttanut niitä
+       settings.json                   sovelluksen asetukset
+       workflows.json ja prompts\custom\   omat työnkulut (Työnkulun rakentaja, työnkulkueditori)
+       rekisteri\                      Excel-rekisterit (työnkulkueditorin Tallennus rekisteriin)
+       logs\                           lokit, jos tarvitset niitä
+       models\ ja runtime\llama\       ladattu kielimalli ja mallipalvelin (säästää uuden latauksen)
+     Jos tikettien Excel-rekisteri tai muu tiedosto on asetettu asennuskansioon, kopioi sekin.
+  3. Poista MANUgen (Windowsin Asennetut sovellukset). Jos kansio jäi vanhan version poiston jälkeen,
+     poista se itse varmuuskopion jälkeen: asennus hyväksyy vain uuden tai tyhjän kansion.
+  4. Asenna uusi versio.
+  5. Palauta kopioimasi tiedostot samoihin paikkoihin, kun MANUgen on suljettu. settings.json- ja
+     rag.config.json-tiedostoja älä kopioi suoraan vanhan päälle: uuden version tiedostoissa voi olla uusia
+     asetuksia. Tee omat muutoksesi uuteen tiedostoon vanhan mallin mukaan.
+  6. Käynnistä MANUgen ja tarkista tiketit, tietopohja (Asetukset > Tietopohja) ja työnkulut.
+
+  Uuden version toimitetut työnkulut ovat tiedostossa workflows.default.json; ota ne käyttöön Työnkulun
   rakentajan sivulla Sovelluksen työnkulut (Päivitä toimitetut työnkulut). Samalla sivulla lisäät omat
   työnkulut ja valitset käytössä olevat; muutokset tulevat voimaan, kun MANUgen käynnistetään uudelleen.
-  Poisto (Windowsin Asennetut sovellukset) poistaa asennetut tiedostot. Asetukset, tiketit, lokit sekä itse
-  ladatut mallit ja mallipalvelin jäävät kansioon; poista kansio itse, jos et tarvitse niitä.
 
 Käyttöehdot
   Sovellus: LICENSE.txt. Kolmannen osapuolen osat: THIRD-PARTY-NOTICES.txt ja licenses\.

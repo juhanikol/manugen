@@ -2,6 +2,7 @@ MAINTENANCE.md
 WIP.md
 # Release assets: upload to GitHub Releases, never commit
 installer/*.exe
+installer/0.9.5/*.exe
 
 # Knowledge base content: delivered separately, never commit
 *.sqlite
